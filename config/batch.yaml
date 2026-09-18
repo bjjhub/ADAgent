@@ -1,0 +1,19 @@
+batch:
+  input_type: manifest          # manifest 或 table_and_image_root。
+  manifest_path: data/examples/batch_manifest.csv
+  sheet_name: 0
+  clinical_case_id_column: case_id  # 清单中的临床表按此列精确匹配。
+  clinical_visit_id_column: visit_id # 多访视时必须同时精确匹配；null 表示源表无访视列。
+  concurrency: 1
+  continue_on_case_error: true
+  auto_resume_by_fingerprint: false
+
+  # input_type=table_and_image_root 时使用以下字段。
+  clinical_table_path: data/examples/clinical_cases.csv
+  image_root: F:/ADNI_ATN_complete_4modal_90d_v2/subjects
+  case_id_column: case_id
+  visit_id_column: visit_id
+  image_path_templates:
+    mri_path: "{case_id}/mri/t1.nii.gz"
+    abeta_pet_path: "{case_id}/pet/abeta.nii.gz"
+    fdg_pet_path: "{case_id}/pet/fdg.nii.gz"

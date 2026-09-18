@@ -1,0 +1,20 @@
+regions:
+  aliases:
+    LEFT_ENTORHINAL: [ctx-lh-entorhinal, ctx_lh_entorhinal, lh_entorhinal]
+    RIGHT_ENTORHINAL: [ctx-rh-entorhinal, ctx_rh_entorhinal, rh_entorhinal]
+    LEFT_HIPPOCAMPUS: [Left-Hippocampus, left_hippocampus]
+    RIGHT_HIPPOCAMPUS: [Right-Hippocampus, right_hippocampus]
+    LEFT_LATERAL_VENTRICLE: [left_lateral_ventricle, Left-Lateral-Ventricle]
+    RIGHT_LATERAL_VENTRICLE: [right_lateral_ventricle, Right-Lateral-Ventricle]
+    LEFT_INF_LAT_VENT: [left_inf_lat_vent, Left-Inf-Lat-Vent]
+    RIGHT_INF_LAT_VENT: [right_inf_lat_vent, Right-Inf-Lat-Vent]
+  composites:
+    WHOLE_CEREBELLUM:
+      labels: [LEFT_CEREBELLUM_WHITE_MATTER, LEFT_CEREBELLUM_CORTEX, RIGHT_CEREBELLUM_WHITE_MATTER, RIGHT_CEREBELLUM_CORTEX]
+      aggregation: sum_volume_or_weighted_mean
+    LEFT_MEDIAL_TEMPORAL:
+      labels: [LEFT_HIPPOCAMPUS, LEFT_ENTORHINAL]
+      aggregation: sum_volume_or_weighted_mean
+    RIGHT_MEDIAL_TEMPORAL:
+      labels: [RIGHT_HIPPOCAMPUS, RIGHT_ENTORHINAL]
+      aggregation: sum_volume_or_weighted_mean

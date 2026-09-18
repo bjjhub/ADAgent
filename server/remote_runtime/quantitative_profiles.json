@@ -1,0 +1,53 @@
+{
+  "suvr_reference_profiles": {
+    "ABETA_PET": {
+      "reference_profile_id": "ABETA_WHOLE_CEREBELLUM_SUVR_V1",
+      "modality": "ABETA_PET",
+      "tracer": "ABETA",
+      "profile_name": "A-beta whole cerebellum SUVR",
+      "profile_version": "1",
+      "reference_region_label_ids": [7, 8, 46, 47],
+      "reference_region_combination_rule": "VOXEL_WEIGHTED_MEAN",
+      "target_statistic": "mean",
+      "reference_statistic": "mean",
+      "minimum_valid_voxels": 1,
+      "minimum_reference_signal": 0,
+      "frame_policy": "ABETA_MEAN_ALL_FRAMES_V1",
+      "registration_profile": "FASTSURFER_SKULL_STRIPPED_MRI",
+      "partial_volume_correction_policy": null,
+      "atlas_version": "FastSurferVINN-ROI95",
+      "validation_status": "VALIDATED",
+      "provenance": {
+        "source": "pg_whole_cerebellum_suvr_profiles_015",
+        "canonical_label_ids": [7, 8, 46, 47],
+        "policy": "whole_cerebellum_bilateral_cortex_and_white_matter"
+      },
+      "active": true
+    },
+    "FDG_PET": {
+      "reference_profile_id": "FDG_WHOLE_CEREBELLUM_SUVR_V1",
+      "modality": "FDG_PET",
+      "tracer": "18F-FDG",
+      "profile_name": "FDG whole cerebellum SUVR",
+      "profile_version": "1",
+      "reference_region_label_ids": [7, 8, 46, 47],
+      "reference_region_combination_rule": "VOXEL_WEIGHTED_MEAN",
+      "target_statistic": "mean",
+      "reference_statistic": "mean",
+      "minimum_valid_voxels": 1,
+      "minimum_reference_signal": 0,
+      "frame_policy": "STATIC_3D",
+      "registration_profile": "FASTSURFER_SKULL_STRIPPED_MRI",
+      "partial_volume_correction_policy": null,
+      "atlas_version": "FastSurferVINN-ROI95",
+      "validation_status": "VALIDATED",
+      "provenance": {
+        "source": "pg_whole_cerebellum_suvr_profiles_015",
+        "canonical_label_ids": [7, 8, 46, 47],
+        "policy": "whole_cerebellum_bilateral_cortex_and_white_matter"
+      },
+      "active": true
+    }
+  },
+  "normative_profiles": {}
+}

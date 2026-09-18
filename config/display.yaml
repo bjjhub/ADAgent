@@ -1,0 +1,8 @@
+display:
+  output_long_edge_pixels: 1024
+  orientation_labels: true
+  nifti_default_slices: 64
+  nifti_multi_input_slices: 32
+  interpolation:
+    continuous: linear
+    labels: nearest

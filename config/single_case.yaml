@@ -1,0 +1,13 @@
+single_case:
+  case_id: sub-023_S_1190
+  visit_id: init
+  clinical_record_path: F:/ADNI_ATN_complete_4modal_90d_v2/clinical/clinical_metadata(1).csv
+  mri_path: F:/ADNI_ATN_complete_4modal_90d_v2/subjects/sub-023_S_1190/mri/t1.nii.gz
+  abeta_pet_path: F:/ADNI_ATN_complete_4modal_90d_v2/subjects/sub-023_S_1190/pet/abeta.nii.gz
+  fdg_pet_path: F:/ADNI_ATN_complete_4modal_90d_v2/subjects/sub-023_S_1190/pet/fdg.nii.gz
+  clinical_selector:
+    sheet_name: clinical_metadata_merged_filled
+    case_id_column: subject_id
+    case_id_value: 023_S_1190
+    visit_id_column: visit_at_t1
+    visit_id_value: init

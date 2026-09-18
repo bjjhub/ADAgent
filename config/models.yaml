@@ -1,0 +1,167 @@
+models:
+  enabled: true                # 新版 8100 控制面已部署；本机经 18100 SSH 隧道访问。
+  backend: workbench_remote    # workbench_remote 或 openai_compatible。
+  base_url: http://127.0.0.1:18100 # 建议通过 SSH 隧道暴露的本机回环地址；不把 Windows 路径传给服务器。
+  model_name: baichuan-m2-32b  # OpenAI 兼容接口的模型名；Workbench 远端按 purpose 路由。
+  api_key: ${ADAGENT_MODEL_API_KEY} # 从环境变量读取；不会写入 resolved_config.json。
+  temperature: 0.1
+  request_timeout_seconds: 120 # 单次 HTTP 请求超时。
+  job_timeout_seconds: 3600    # 覆盖 GPU 等待、启动、生成和一次恢复。
+  poll_interval_seconds: 2
+  max_retries: 1               # OpenAI 兼容请求重试次数。
+  retry_backoff_seconds: 1     # 重试间隔。
+  # 结构化生成采用服务端 STAGE_AWARE；客户端不发送固定 max_tokens。
+  # 服务端用目标模型的真实 tokenizer 编码完整 chat template，并把 Schema 单独计数一次。
+  output_policy:
+    strategy: STAGE_AWARE
+    # 下列结构化阶段均由远端按真实 tokenizer 计算剩余窗口，再应用各阶段输出上限。
+    applies_to_purposes: [BACKGROUND, PLANNER_STEP, REFLECTION, CONTEXT_SUMMARY, MEDICAL_EXPLANATION, FINAL_DECISION]
+    safety_margin_tokens: 512
+    minimum_output_tokens: 1
+    require_model_tokenizer: true
+    count_schema_once: true
+    recalculate_on_retry: true
+    preserve_normal_eos: true
+    allow_post_generation_truncation: false
+    stage_max_output_tokens:
+      BACKGROUND: 4096
+      PLANNER_STEP: 4096
+      REFLECTION: 4096
+      CONTEXT_SUMMARY: 4096
+      MEDICAL_EXPLANATION: 8192
+      HULU_OBSERVATION: 8192
+      FINAL_DECISION: 8192
+    # 不是 token 小预算：max_tokens 仍取完整剩余窗口。这里只约束 JSON 字段，
+    # 防止 guided decoding 在未声明边界的 string/array 上持续扩展到整个窗口。
+    schema_limits:
+      max_unbounded_string_characters: 4096
+      max_unbounded_array_items: 64
+    context_processing:
+      drop_exact_duplicates: true
+      drop_repeated_processing_metadata: true
+      preserve_measurements_qc_references: true
+      silent_evidence_drop: false
+  allow_configured_fallback: false # 模型服务失败时明确失败，验收/正式运行不静默退回确定性替代。
+
+  # Workbench 远程客户端合同。只允许回环地址，通常由 SSH 隧道映射到服务器 8100。
+  remote:
+    allow_non_loopback: false
+    upload_chunk_size_bytes: 4194304 # 4 MiB，NIfTI 流式上传块大小。
+    journal_root: data/runtime/remote_jobs
+    # purpose 到远端模型角色的唯一可调路由。planner/fusion 使用 Baichuan，knowledge 使用 MedGemma。
+    purpose_routes:
+      planner: [BACKGROUND, PLANNER_STEP, REFLECTION, CONTEXT_SUMMARY]
+      knowledge: [MEDICAL_EXPLANATION]
+      fusion: [FINAL_DECISION]
+    hulu:
+      enabled: true
+      max_images_per_batch: 4
+      # Workbench wire contract：单任务 prompt <=12000 字符、每任务最多 4 个输入、每 batch 最多 40 个任务。
+      max_prompt_characters: 12000
+      max_inputs_per_task: 4
+      max_tasks_per_batch: 40
+    medgemma:
+      enabled: true
+      individual_purpose: KNOWLEDGE_INDIVIDUAL
+      cross_purpose: KNOWLEDGE_CROSS
+
+# 以下参数与 Workbench remote_runtime/model_config.py 一致，仅用于 GPU 服务器部署。
+# Windows main.py 不直接启动 Linux 模型，也不会把 F: 路径当服务器路径。
+remote_runtime:
+  enabled: true
+  bind_host: 127.0.0.1
+  bind_port: 8100
+  api_token: ${ADAGENT_REMOTE_API_TOKEN}
+  model_root: /mnt/sharedisk/linzihao/models
+  runtime_root: /mnt/sharedisk/linzihao/runtime
+  job_retention_seconds: 604800 # 7 天。
+  max_upload_bytes: 4294967296 # 4 GiB，与 Workbench 默认值一致。
+  single_gpu_mode: true
+  gpu_id: 0
+  model_start_timeout_seconds: 600
+  model_stop_timeout_seconds: 90
+  gpu_free_timeout_seconds: 600
+  gpu_free_threshold_mb: 1024
+  scheduler_lock_path: /mnt/sharedisk/linzihao/runtime/model_scheduler/gpu.lock
+  model_log_root: /mnt/sharedisk/linzihao/runtime/model_scheduler/logs
+  state_root: /mnt/sharedisk/linzihao/runtime/agent_state
+  quantitative:
+    package_root: /mnt/sharedisk/linzihao/adni_remote_imaging/tool_runtime
+    artifact_root: /mnt/sharedisk/linzihao/runtime/artifacts
+    roi95_mapping_path: /mnt/sharedisk/linzihao/adni_remote_imaging/manifests/roi95_mapping.csv
+    freesurfer_license_path: /mnt/sharedisk/linzihao/adni_remote_imaging/licenses/license.txt
+    profiles_path: bundled
+    fastsurfer_image: fastsurfer-offline:cu118-v2.5.4
+    ants_image: antsx/ants:ad-workbench-pinned
+    fastsurfer_device: cuda:0
+    fastsurfer_threads: 4
+    fastsurfer_container_user: "0:0"
+    timeout_seconds: 18000
+  structured_generation:
+    strategy: STAGE_AWARE
+    safety_margin_tokens: 512
+    minimum_output_tokens: 1
+    require_model_tokenizer: true
+    recalculate_on_retry: true
+    allow_post_generation_truncation: false
+    schema_limits:
+      max_unbounded_string_characters: 4096
+      max_unbounded_array_items: 64
+  baichuan:
+    model_path: /mnt/sharedisk/linzihao/models/Baichuan-M2-32B-GPTQ-Int4
+    vllm_bin: /mnt/sharedisk/linzihao/runtime/envs/medgemma/bin/vllm # vLLM 0.11.2；已修复旧 0.9.0 的 GPTQ/xgrammar 异常。
+    python: /mnt/sharedisk/linzihao/runtime/envs/medgemma/bin/python
+    host: 127.0.0.1
+    port: 8001
+    served_model_name: baichuan-m2-32b
+    target_total_window_tokens: 131072 # 官方目标；须以 checkpoint 声明、vLLM 启动及硬件实测确认。
+    verified_effective_total_window_tokens: 65536 # 单张 RTX 5880/0.90 已启动并实测请求；131072 因 KV cache 不足启动失败。
+    output_limit_tokens: 131072        # 实际 max_output 仍受剩余窗口限制，正常 EOS 可提前停止。
+    validation_status: VLLM_0_11_2_GPTQ_MARLIN_65536_STRUCTURED_EOS_VERIFIED_TARGET_131072_UNSUPPORTED_SINGLE_GPU
+    gpu_memory_utilization: 0.90
+    dtype: auto
+    quantization: gptq_marlin          # Ada SM89 实测；旧 gptq/vLLM 0.9.0 会退化为重复 ! 并破坏 FSM。
+    timeout_seconds: 600
+    engine_mode: v1                    # vLLM 0.11.2 V1；65536 启动、普通 EOS 和 guided JSON 均已实测。
+    structured_output_backend: auto    # 保持 Workbench guided_json，由 V1 使用已修复的 xgrammar。
+    trust_remote_code: true            # 显式允许 checkpoint tokenizer/model 配置；由启动命令传入。
+    generation_config: vllm            # 不隐式继承 checkpoint 采样默认值，请求参数保持唯一来源。
+    disable_log_requests: true         # 服务端日志不记录病例请求正文。
+  hulu:
+    model_path: /mnt/sharedisk/linzihao/models/Hulu-Med-14B
+    served_model_name: hulu-med-14b
+    python: /home/linzihao/.conda/envs/hulumed/bin/python
+    nii_num_slices: 64
+    nii_axis: 2
+    attention_impl: sdpa
+    target_position_window_tokens: 40960 # 官方位置范围目标；须由实际 processor/model 验证。
+    verified_effective_position_window_tokens: 40960 # 已验证 processor 修正和短生成；尚未完成近 40960 压力测试。
+    output_limit_tokens: 8192
+    preprocessor_max_input_tokens: 40960 # worker 加载后设置并核对 tokenizer/processor。
+    legacy_preprocessor_limit_tokens: 16384 # 仅用于检测旧限制，不能继续作为模型总窗口。
+    validation_status: PROCESSOR_AND_SHORT_GENERATION_VERIFIED_FULL_WINDOW_NOT_STRESS_TESTED
+    task_timeout_seconds: 600
+    oom_retry_count: 1
+    oom_fallback_slices: 16
+    dtype: bfloat16
+    quantization: null
+  medgemma:
+    model_path: /mnt/sharedisk/linzihao/models/MedGemma-27B-GPTQ-INT4
+    vllm_bin: /mnt/sharedisk/linzihao/runtime/envs/medgemma/bin/vllm
+    host: 127.0.0.1
+    port: 8002
+    served_model_name: medgemma-27b
+    target_total_window_tokens: 131072 # 官方目标；须以 checkpoint 声明、vLLM 启动及硬件实测确认。
+    verified_effective_total_window_tokens: 131072 # vLLM 0.11.2 单卡启动及短请求/EOS 已验证；尚未做近窗口压力测试。
+    output_limit_tokens: 8192          # 官方输出范围；max_output=min(8192, 剩余窗口)。
+    validation_status: SERVICE_START_AND_SHORT_EOS_VERIFIED_FULL_WINDOW_NOT_STRESS_TESTED
+    gpu_memory_utilization: 0.85
+    dtype: auto
+    quantization: compressed-tensors # 以 checkpoint quantization_config.quant_method 为准。
+    timeout_seconds: 600
+    structured_output_backend: auto # 已通过真实短 EOS 请求；保持 vLLM 0.11.2 默认 V1 路由。
+  operations:
+    # 可选运维命令均为 argv；默认空，防止 main.py 意外启停服务器。
+    start_command: []
+    stop_command: []
+    status_command: []

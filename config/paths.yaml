@@ -1,0 +1,18 @@
+paths:
+  output_root: outputs          # 相对路径始终按 F:/ADagent 解析。
+  reference_root: data/references
+  graph_path: null              # 可选 AD 知识图谱；null 表示本流程不使用。
+  weights_root: data/weights    # 本地权重统一位置；远端权重由工具服务自身配置。
+
+imaging:
+  accepted_suffixes: [.nii, .nii.gz]
+  directory_selection:
+    MRI:
+      patterns: [t1.nii, t1.nii.gz]
+      recursive: false
+    ABETA_PET:
+      patterns: [abeta.nii, abeta.nii.gz]
+      recursive: false
+    FDG_PET:
+      patterns: [fdg.nii, fdg.nii.gz]
+      recursive: false

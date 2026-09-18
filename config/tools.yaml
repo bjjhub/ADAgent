@@ -1,0 +1,92 @@
+tools:
+  backend: remote_quantitative
+  registry_version: "dynamic-investigation-v1"
+  registry_source: "config/tools.yaml"
+  registry:
+    - tool: clinical.read
+      action_kind: READ
+      execution_target: LOCAL_HANDLER
+      supported_modalities: [CLINICAL_RECORD]
+      required_modalities: [CLINICAL_RECORD]
+      description: "读取当前问题所需的已有临床字段和缺失项；inputs 必须为空，不自动判断疾病。"
+      reuse_rule: "已读取且临床输入未改变时直接使用已有结果。"
+      parameter_schema: {type: object, properties: {fields: {type: array, items: {type: string}, maxItems: 32}, sections: {type: array, items: {type: string}, maxItems: 12}}, additionalProperties: false}
+    - tool: mri.analyze
+      action_kind: COMPUTE
+      execution_target: QUANTITATIVE_WORKER
+      supported_modalities: [MRI]
+      required_modalities: [MRI]
+      description: "需要 MRI 分割或体积测量时使用；返回真实分区体积、WHOLE_CEREBELLUM、按全部原子分区求和的 INTRACRANIAL 总体积、完整表、派生文件和 QC，不自动诊断。"
+      reuse_rule: "本次运行已有 MRI 分析时按关注脑区读取，除非 force_rerun。"
+      parameter_schema: {type: object, properties: {regions: {type: array, items: {type: string}, maxItems: 24}, force_rerun: {type: boolean}}, additionalProperties: false}
+    - tool: abeta.quantify
+      action_kind: COMPUTE
+      execution_target: QUANTITATIVE_WORKER
+      supported_modalities: [ABETA_PET]
+      required_modalities: [MRI, ABETA_PET]
+      description: "按所选输入和 reference_profile 定量 Aβ-PET；reference_profile 使用已有配置 ID（ABETA_WHOLE_CEREBELLUM_SUVR_V1），也可传示踪剂或 cerebellum 由适配器映射；返回实际摄取、SUVR、WHOLE_CEREBELLUM 聚合行、reference_mean、完整 ROI 表、参考配置、配准文件和 QC，不提供年龄匹配正常范围。"
+      reuse_rule: "输入和计算参数未改变时复用完整 ROI 表并投影目标脑区。"
+      parameter_schema: {type: object, properties: {regions: {type: array, items: {type: string}, maxItems: 24}, reference_profile: {type: [string, 'null']}, force_rerun: {type: boolean}}, additionalProperties: false}
+    - tool: fdg.quantify
+      action_kind: COMPUTE
+      execution_target: QUANTITATIVE_WORKER
+      supported_modalities: [FDG_PET]
+      required_modalities: [MRI, FDG_PET]
+      description: "按所选输入和 reference_profile 定量 FDG-PET；reference_profile 使用已有配置 ID（FDG_WHOLE_CEREBELLUM_SUVR_V1），也可传示踪剂或 cerebellum 由适配器映射；保持 FDG 参考配置独立，返回 WHOLE_CEREBELLUM 聚合行、reference_mean、完整 ROI 表、配准、测量和 QC，不提供年龄匹配正常范围。"
+      reuse_rule: "输入和计算参数未改变时复用完整 ROI 表并投影目标脑区。"
+      parameter_schema: {type: object, properties: {regions: {type: array, items: {type: string}, maxItems: 24}, reference_profile: {type: [string, 'null']}, force_rerun: {type: boolean}}, additionalProperties: false}
+    - tool: results.read
+      action_kind: READ
+      execution_target: LOCAL_HANDLER
+      supported_modalities: [CLINICAL_RECORD, MRI, ABETA_PET, FDG_PET]
+      required_modalities: []
+      description: "从指定 result_id 精确读取已经存在的测量行、单位、参考配置、元信息和 QC；fields 可选择 volume_ml、suvr_value 等行指标。它不重算，也不产生或查询正常范围。"
+      reuse_rule: "相同 result_id、regions 和 fields 的成功读取直接引用原读取结果。"
+      parameter_schema: {type: object, properties: {result_id: {type: string, pattern: '^result_[0-9]{3,}$'}, regions: {type: array, items: {type: string}, maxItems: 32}, fields: {type: array, items: {type: string}, maxItems: 32}}, required: [result_id], additionalProperties: false}
+    - tool: roi.compare
+      action_kind: COMPARE
+      execution_target: LOCAL_HANDLER
+      supported_modalities: [MRI, ABETA_PET, FDG_PET]
+      required_modalities: []
+      description: "比较同一已有结果中、同一单位和同一定义的两个脑区数值，返回操作数、差值或比值；不查询正常人数据库，也不自行判断异常。"
+      reuse_rule: "相同 result_id、脑区、指标和运算可直接复用。"
+      parameter_schema: {type: object, properties: {result_id: {type: string, pattern: '^result_[0-9]{3,}$'}, regions: {type: array, items: {type: string}, minItems: 2, maxItems: 2}, metric: {enum: [volume_ml, volume_mm3, mean_value, suvr_value]}, comparison: {enum: [DIFFERENCE, RATIO]}}, required: [result_id, regions, metric, comparison], additionalProperties: false}
+    - tool: image.register
+      action_kind: COMPUTE
+      execution_target: QUANTITATIVE_WORKER
+      supported_modalities: [ABETA_PET, FDG_PET]
+      required_modalities: [MRI]
+      description: "按 moving/fixed 指定的实际影像请求 PET-MRI 空间对齐并返回已注册产物与 QC；若当前远端 engine 只能运行病例级流水线，结果会明确披露实际执行范围。"
+      reuse_rule: "相同 moving/fixed 输入已有配准结果时复用。"
+      parameter_schema: {type: object, properties: {moving: {type: string, pattern: '^image_[0-9]{3,}$'}, fixed: {type: string, pattern: '^image_[0-9]{3,}$'}, purpose: {type: string, maxLength: 300}, force_rerun: {type: boolean}}, required: [moving, fixed, purpose], additionalProperties: false}
+    - tool: image.render
+      action_kind: VISUAL
+      execution_target: LOCAL_HANDLER
+      supported_modalities: [MRI, ABETA_PET, FDG_PET]
+      required_modalities: []
+      description: "根据当前观察问题生成切片、脑区局部图、分割或配准叠加图、SUVR 分布图及 ROI 数值图表。根据显示模式使用对应影像、标签或实际测量结果；SUVR 图使用真实计算记录中的参考均值，返回生成图像及显示说明。"
+      reuse_rule: "相同输入和显示参数已有 PNG 时复用。"
+      parameter_schema: {type: object, properties: {mode: {enum: [slices, roi_crop, label_overlay, registered_overlay, suvr_map, roi_value_map, roi_chart]}, result_id: {type: [string, 'null']}, regions: {type: array, items: {type: string}, maxItems: 24}, metric: {type: [string, 'null']}, unit: {type: [string, 'null']}, reference_mean: {type: [number, 'null']}, color_min: {type: [number, 'null']}, color_max: {type: [number, 'null']}, slice_indices: {type: array, items: {type: integer}, maxItems: 3}}, required: [mode], additionalProperties: false}
+    - tool: hulu.observe
+      action_kind: VISUAL
+      execution_target: HULU
+      supported_modalities: [MRI, ABETA_PET, FDG_PET]
+      required_modalities: []
+      description: "对 Planner 所选的一至四份同一模态的原始或派生影像进行视觉观察，围绕一个具体模态、脑区、左右侧或 QC 问题逐输入、逐目标脑区返回结构化观察。病例存在影像时，每个已提供影像模态在最终综合前至少需要完成一次有效视觉覆盖；有效覆盖要求每个目标均有具体观察或明确不可判断原因。跨模态关系先用 image.render 生成配准叠加视图，不把多个模态塞进一次泛查。优先在定量、分割和配准完成后使用 image.render 生成的局部图、叠加图或 SUVR 图；只有没有适用派生视图时才直接观察原始影像。精确体积和 SUVR 数值仍从量化结果读取。"
+      reuse_rule: "已有成功观察覆盖相同影像模态且足以回答当前视觉问题时直接复用，不重复调用；仅补充尚未完成视觉覆盖的模态，或针对已有观察无法回答的新的具体视觉问题再次调用。"
+      parameter_schema: {type: object, properties: {regions: {type: array, items: {type: string}, minItems: 1, maxItems: 24}, target_laterality: {type: [string, 'null'], enum: [LEFT, RIGHT, BILATERAL, MIDLINE, NOT_APPLICABLE, UNKNOWN, null]}}, required: [regions], additionalProperties: false}
+    - tool: medgemma.explain
+      action_kind: INTERPRET
+      execution_target: MEDGEMMA
+      supported_modalities: [CLINICAL_RECORD, MRI, ABETA_PET, FDG_PET]
+      required_modalities: []
+      description: "结合所附实际资料解释数值、参考条件和证据关系；当前没有外部检索能力，模型知识中的常见范围必须标明未经本病例参考资料核实。它不执行影像算法，也不负责最终三分类。"
+      reuse_rule: "已有适用解释且未出现新条件或冲突时跳过。"
+      parameter_schema: {type: object, properties: {result_ids: {type: array, items: {type: string, pattern: '^result_[0-9]{3,}$'}, minItems: 1, maxItems: 32}}, required: [result_ids], additionalProperties: false}
+  remote_quantitative:
+    job_timeout_seconds: 21600
+    max_download_bytes: 4294967296
+  command_service:
+    timeout_seconds: 18000
+    command: []
+    local_to_remote_path_mappings: []

@@ -1,0 +1,79 @@
+# 运行与工作流总配置。时间单位均为秒；预算均为单病例上限。
+runtime:
+  mode: single                 # single=单病例；batch=批量。IDE 点击 main.py 时读取此值。
+  run_name: null               # null 自动使用时间戳；非空时作为本次 outputs 子目录名。
+  log_level: INFO              # DEBUG/INFO/WARNING/ERROR。
+
+workflow:
+  version: "dynamic-investigation-v1"
+  max_rounds: 16
+  max_tool_calls: 24
+  max_actions_per_round: 2
+  max_reflection_calls: 2
+  reflection_interval_rounds: 0
+  no_progress_rounds_before_review: 2
+  model_schema_repair_attempts: 2
+  transient_retry_attempts: 1
+  max_case_seconds: null
+
+context:
+  recent_full_rounds: 3
+  summarize_at_input_fraction: 0.75
+
+background:
+  source: configured
+  generate_per_case: false
+
+clinical:
+  # 只有这些字段可进入指南、规划、工具证据和诊断。标签字段即使出现在源表也会被剔除。
+  allowed_input_fields:
+    - age_at_visit
+    - sex
+    - education_years
+    - mmse
+    - moca
+    - global_cdr
+    - faq_total_score
+    - npi_q_total_score
+    - gds_total_score
+    - apoe_a1
+    - apoe_a2
+    - clinical_acq_date
+    - visit_date
+    - gdscale_total_score
+    - abeta_tracer
+    - fdg_pet_tracer
+    - clinical_text
+  # 源临床表列名到工作流规范字段的精确映射；未列出的源字段保持原名，仍需通过上方白名单。
+  field_mapping:
+    age_at_t1: age_at_visit
+    "apoe a1": apoe_a1
+    "apoe a2": apoe_a2
+    "global cdr": global_cdr
+    "npi-q total score": npi_q_total_score
+    "gdscale total score": gdscale_total_score
+    "faq total score": faq_total_score
+    "Abeta tracer": abeta_tracer
+    "FDG PET tracer": fdg_pet_tracer
+    visit_at_t1: visit_date
+  selector:
+    sheet_name: 0              # Excel 工作表名称或从 0 开始的索引。
+
+medical:
+  guideline:
+    objective: 在不替代临床诊断的前提下，整合临床、MRI、Aβ-PET 和 FDG-PET 证据形成 AD/MCI/CN 研究候选。
+    dimensions:
+      - 临床认知与日常功能阶段
+      - Aβ 病理证据及其示踪剂、参考区和 QC
+      - MRI 结构性神经退行证据及规范参考适用性
+      - FDG-PET 代谢模式及配准、参考区和 QC
+      - 跨模态支持、冲突、替代解释和缺失信息
+    limitations:
+      - 原始测量与医学解释分开保存；没有验证参考时不判定异常。
+      - 缺失不是阴性，技术 QC 通过也不等于医学正常。
+      - 研究分类不是临床确诊。
+  indicators:
+    - {indicator_id: IND_CLINICAL_STAGE, name: 认知与功能阶段, required_modalities: [CLINICAL_RECORD]}
+    - {indicator_id: IND_MRI_STRUCTURE, name: MRI 结构测量与 QC, required_modalities: [MRI]}
+    - {indicator_id: IND_ABETA, name: Aβ-PET 摄取测量与 QC, required_modalities: [MRI, ABETA_PET]}
+    - {indicator_id: IND_FDG, name: FDG-PET 代谢测量与 QC, required_modalities: [MRI, FDG_PET]}

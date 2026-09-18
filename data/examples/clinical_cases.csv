@@ -1,0 +1,3 @@
+case_id,visit_id,age_at_visit,sex,mmse,global_cdr,faq_total_score,npi_q_total_score,gds_total_score,apoe_a1,apoe_a2,clinical_acq_date,abeta_tracer,fdg_pet_tracer,final_label
+sub-002_S_1155,t1,68,M,30,0.5,4,0,5,3,3,2017-04-24,18F-AV45,18F-fluorodeoxyglucose,REDACTED_EVAL_ONLY
+sub-003_S_6833,t1,87,F,,,,,,,,,,,REDACTED_EVAL_ONLY

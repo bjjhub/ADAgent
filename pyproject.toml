@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "adagent"
+version = "0.1.0"
+description = "Independent AD/MCI/CN research diagnostic workflow"
+requires-python = ">=3.11"
+dependencies = [
+  "PyYAML>=6.0,<7",
+  "httpx>=0.28,<1",
+  "pandas>=2.2,<3",
+  "openpyxl>=3.1,<4",
+  "nibabel>=5.2,<6",
+  "numpy>=1.26,<3",
+  "scipy>=1.12,<2",
+  "Pillow>=10,<12",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]

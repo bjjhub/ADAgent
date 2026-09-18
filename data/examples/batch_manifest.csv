@@ -1,0 +1,4 @@
+case_id,visit_id,clinical_record_path,mri_path,abeta_pet_path,fdg_pet_path
+sub-002_S_1155,t1,data/examples/clinical_cases.csv,F:/ADNI_ATN_complete_4modal_90d_v2/subjects/sub-002_S_1155/mri/t1.nii.gz,F:/ADNI_ATN_complete_4modal_90d_v2/subjects/sub-002_S_1155/pet/abeta.nii.gz,F:/ADNI_ATN_complete_4modal_90d_v2/subjects/sub-002_S_1155/pet/fdg.nii.gz
+sub-003_S_6833,t1,data/examples/clinical_cases.csv,F:/ADNI_ATN_complete_4modal_90d_v2/subjects/sub-003_S_6833/mri/t1.nii.gz,F:/ADNI_ATN_complete_4modal_90d_v2/subjects/sub-003_S_6833/pet/abeta.nii.gz,F:/ADNI_ATN_complete_4modal_90d_v2/subjects/sub-003_S_6833/pet/fdg.nii.gz
+broken-example,t1,data/examples/clinical_cases.csv,F:/does-not-exist/mri.nii.gz,,
